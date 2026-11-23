@@ -1,8 +1,11 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\StudioController;
+use Illuminate\Support\Facades\Route;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Beranda
+Route::get('/', [HomeController::class, 'index'])->name('home');
+
+// Daftar Studio (menu "Studio" di navbar)
+Route::get('/studio', [StudioController::class, 'index'])->name('studios.index');

@@ -7,19 +7,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Studio extends Model
 {
-    // Kolom yang boleh diisi lewat create()/seeder
+    // 'equipment' ditambahkan ke daftar kolom yang boleh diisi
     protected $fillable = [
         'name', 'slug', 'type', 'badge', 'description',
-        'capacity', 'facilities', 'price_per_hour', 'image', 'is_active',
+        'capacity', 'facilities', 'equipment', 'price_per_hour', 'image', 'is_active',
     ];
 
-    // Kolom JSON otomatis diubah jadi array PHP, dan boolean jadi true/false
+    // Kolom JSON otomatis jadi array PHP
     protected $casts = [
         'facilities' => 'array',
+        'equipment'  => 'array',
         'is_active'  => 'boolean',
     ];
 
-    // Satu studio punya banyak reservasi
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
