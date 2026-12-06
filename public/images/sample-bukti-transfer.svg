@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="300" viewBox="0 0 520 300" fill="none">
+  <rect width="520" height="300" rx="16" fill="#F5F5F5" stroke="#D5D5D5"/>
+  <rect x="24" y="24" width="472" height="252" rx="12" fill="#FFFFFF" stroke="#D5D5D5"/>
+  <circle cx="56" cy="58" r="16" fill="#0A2947"/>
+  <path d="M50 58L54 62L62 54" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="84" y="54" fill="#0A2947" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700">Bukti Transfer Berhasil</text>
+  <text x="84" y="72" fill="#686868" font-family="Inter, Arial, sans-serif" font-size="11">BCA Mobile / QRIS · Terverifikasi Sistem</text>
+  <line x1="40" y1="92" x2="480" y2="92" stroke="#E5E5E5"/>
+  <text x="40" y="120" fill="#686868" font-family="Inter, Arial, sans-serif" font-size="12">Penerima</text>
+  <text x="480" y="120" text-anchor="end" fill="#000000" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600">Studio Positif (BCA 1234-5678-90)</text>
+  <text x="40" y="150" fill="#686868" font-family="Inter, Arial, sans-serif" font-size="12">Pengirim</text>
+  <text x="480" y="150" text-anchor="end" fill="#000000" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600">Andi Pratama / Nada Senja</text>
+  <text x="40" y="180" fill="#686868" font-family="Inter, Arial, sans-serif" font-size="12">Referensi</text>
+  <text x="480" y="180" text-anchor="end" fill="#000000" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600">TRX-20261102-8841</text>
+  <line x1="40" y1="202" x2="480" y2="202" stroke="#E5E5E5"/>
+  <text x="40" y="236" fill="#686868" font-family="Inter, Arial, sans-serif" font-size="13">Nominal Transfer</text>
+  <text x="480" y="238" text-anchor="end" fill="#0A2947" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="800">Rp160.000</text>
+</svg>
