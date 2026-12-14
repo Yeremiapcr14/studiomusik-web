@@ -17,6 +17,13 @@
         <span class="btn btn--secondary btn--sm">3 · Konfirmasi</span>
     </div>
 
+    @if($errors->has('duplicate') || $errors->has('start_time') || $errors->has('customer_name'))
+        <x-inline-alert
+            title="Reservasi tidak dapat diproses"
+            :copy="$errors->first('duplicate') ?: ($errors->first('start_time') ?: $errors->first('customer_name'))"
+        />
+    @endif
+
     <form id="booking-create-form" action="{{ route('reservations.store') }}" method="POST" enctype="multipart/form-data" class="content-columns">
         @csrf
 
@@ -46,25 +53,47 @@
 
                 <div class="grid-2">
                     <div class="field">
-                        <label class="field-label" for="res-date">Tanggal *</label>
-                        <div class="select-wrap">
-                            <select id="res-date" name="date" class="select-control">
-                                @foreach(['2 November 2026', '3 November 2026', '4 November 2026', '5 November 2026', '6 November 2026'] as $dt)
-                                    <option value="{{ $dt }}" @selected(old('date', $selectedDate) === $dt)>{{ $dt }}</option>
-                                @endforeach
-                            </select>
-                        </div>
+                        <label class="field-label" for="res-date">Tanggal (hari, tanggal, bulan, tahun) *</label>
+                        <input id="res-date" type="date" name="date" value="{{ old('date', $selectedDateKey) }}" class="input-control">
+                        <p id="booking-date-human" class="field-hint">{{ $selectedDateFull }}</p>
                     </div>
 
                     <div class="field">
-                        <label class="field-label" for="res-start">Jam mulai *</label>
+                        <label class="field-label" for="res-start">Jam mulai (buka 10.00–23.00 WIB) *</label>
                         <div class="select-wrap">
                             <select id="res-start" name="start_time" class="select-control">
-                                @foreach(['10.00', '12.00', '14.00', '16.00', '18.00', '20.00'] as $tm)
+                                @foreach($operatingHours as $tm)
                                     <option value="{{ $tm }}" @selected(old('start_time', $selectedStart) === $tm)>{{ $tm }} WIB</option>
                                 @endforeach
                             </select>
                         </div>
+                        @error('start_time')<p class="field-error">! {{ $message }}</p>@enderror
+                    </div>
+                </div>
+
+                <div id="booking-month-picker" class="booking-month-picker" data-initial-year="{{ $calendar['year'] }}" data-initial-month="{{ $calendar['month'] }}">
+                    <div class="date-nav">
+                        <button type="button" id="booking-month-prev" class="btn btn--secondary btn--sm" aria-label="Bulan sebelumnya">←</button>
+                        <p id="booking-month-title" class="date-nav__title">{{ $calendar['month_label'] }}</p>
+                        <button type="button" id="booking-month-next" class="btn btn--secondary btn--sm" aria-label="Bulan berikutnya">→</button>
+                    </div>
+                    <div class="day-selector day-selector--weekdays" aria-hidden="true">
+                        @foreach(['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $wd)
+                            <span class="day-weekday">{{ $wd }}</span>
+                        @endforeach
+                    </div>
+                    <div id="booking-month-days" class="day-selector">
+                        @for($empty = 0; $empty < $calendar['leading_empty']; $empty++)
+                            <span class="day-pill day-pill--empty" aria-hidden="true"></span>
+                        @endfor
+                        @foreach($days as $day)
+                            <button type="button"
+                                    class="day-pill {{ old('date', $selectedDateKey) === $day['key'] ? 'is-active' : '' }}"
+                                    data-pick-date="{{ $day['key'] }}"
+                                    title="{{ $day['full'] }}">
+                                {{ $day['day_num'] }}
+                            </button>
+                        @endforeach
                     </div>
                 </div>
 
@@ -86,7 +115,7 @@
                     <div class="inline-alert__content">
                         <p class="inline-alert__title">Jadwal tersedia</p>
                         <p id="booking-avail-text" class="inline-alert__copy">
-                            Studio dapat digunakan pada Senin, 2 November 2026 pukul 16.00–18.00 WIB.
+                            Studio dapat digunakan pada {{ $selectedDateFull }} pukul {{ $selectedStart }}–{{ str_pad((string) (((int) explode('.', $selectedStart)[0]) + 2), 2, '0', STR_PAD_LEFT) }}.00 WIB.
                         </p>
                     </div>
                 </div>
@@ -135,23 +164,75 @@
             <section class="section-card">
                 <div class="section-heading">
                     <h2 class="section-title">Pembayaran &amp; rekening tujuan</h2>
-                    <p class="section-subtitle">Transfer ke salah satu rekening atau scan QRIS, lalu unggah bukti transaksi.</p>
+                    <p class="section-subtitle">Klik salah satu kartu metode pembayaran di bawah ini: Cash, QRIS, atau Transfer Bank.</p>
                 </div>
 
                 <div class="field">
                     <label class="field-label" for="res-payment-method">Metode pembayaran *</label>
                     <div class="select-wrap">
                         <select id="res-payment-method" name="payment_method" class="select-control">
-                            <option value="Transfer Bank BCA (1234-5678-90)" @selected(old('payment_method') === 'Transfer Bank BCA (1234-5678-90)')>Transfer Bank BCA (1234-5678-90)</option>
-                            <option value="Transfer Bank Mandiri (9876-5432-10)" @selected(old('payment_method') === 'Transfer Bank Mandiri (9876-5432-10)')>Transfer Bank Mandiri (9876-5432-10)</option>
-                            <option value="QRIS Studio Positif" @selected(old('payment_method') === 'QRIS Studio Positif')>QRIS Studio Positif</option>
+                            @foreach($paymentChannels['methods'] as $method)
+                                <option value="{{ $method['value'] }}" @selected(old('payment_method', 'Cash') === $method['value'])>
+                                    {{ $method['label'] }}
+                                </option>
+                            @endforeach
                         </select>
                     </div>
+                    @error('payment_method')<p class="field-error">! {{ $message }}</p>@enderror
                 </div>
 
-                <div class="grid-2">
-                    <div id="payment-bank-panel" style="background-color:#f5f5f5;border:1px solid #d5d5d5;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;">
-                        <p style="font-size:14px;font-weight:700;color:#0a2947;">Nomor Rekening Transfer</p>
+                <div class="grid-3">
+                    <div id="payment-cash-panel"
+                         class="payment-choice-card {{ old('payment_method', 'Cash') === 'Cash' ? 'is-selected' : '' }}"
+                         data-payment-choice="Cash"
+                         data-payment-target="res-payment-method"
+                         role="button"
+                         tabindex="0"
+                         aria-pressed="{{ old('payment_method', 'Cash') === 'Cash' ? 'true' : 'false' }}">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
+                            <p style="font-size:14px;font-weight:700;color:#0a2947;">Cash</p>
+                            <span class="badge {{ old('payment_method', 'Cash') === 'Cash' ? 'badge--active' : '' }}" data-payment-badge>
+                                {{ old('payment_method', 'Cash') === 'Cash' ? 'Dipilih ✓' : 'Klik pilih' }}
+                            </span>
+                        </div>
+                        <div style="background:#ffffff;border:1px solid #d5d5d5;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;">
+                            <p style="font-size:12px;font-weight:600;color:#000000;">{{ $paymentChannels['cash']['location'] }}</p>
+                            <p style="font-size:12px;color:#686868;">{{ $paymentChannels['cash']['note'] }}</p>
+                        </div>
+                    </div>
+
+                    <div id="payment-qris-panel"
+                         class="payment-choice-card {{ old('payment_method') === 'QRIS' ? 'is-selected' : '' }}"
+                         data-payment-choice="QRIS"
+                         data-payment-target="res-payment-method"
+                         role="button"
+                         tabindex="0"
+                         aria-pressed="{{ old('payment_method') === 'QRIS' ? 'true' : 'false' }}"
+                         style="align-items:center;text-align:center;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
+                            <p style="font-size:14px;font-weight:700;color:#0a2947;">QRIS</p>
+                            <span class="badge {{ old('payment_method') === 'QRIS' ? 'badge--active' : '' }}" data-payment-badge>
+                                {{ old('payment_method') === 'QRIS' ? 'Dipilih ✓' : 'Klik pilih' }}
+                            </span>
+                        </div>
+                        <img src="{{ asset($paymentChannels['qris']['image']) }}" alt="QRIS Studio Positif" width="136" height="136" style="border-radius:12px;">
+                        <p style="font-size:12px;font-weight:600;color:#000000;">{{ $paymentChannels['qris']['merchant'] }}</p>
+                        <p style="font-size:11px;color:#686868;">NMID: {{ $paymentChannels['qris']['nmid'] }}</p>
+                    </div>
+
+                    <div id="payment-bank-panel"
+                         class="payment-choice-card {{ old('payment_method') === 'Transfer Bank' ? 'is-selected' : '' }}"
+                         data-payment-choice="Transfer Bank"
+                         data-payment-target="res-payment-method"
+                         role="button"
+                         tabindex="0"
+                         aria-pressed="{{ old('payment_method') === 'Transfer Bank' ? 'true' : 'false' }}">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
+                            <p style="font-size:14px;font-weight:700;color:#0a2947;">Transfer Bank</p>
+                            <span class="badge {{ old('payment_method') === 'Transfer Bank' ? 'badge--active' : '' }}" data-payment-badge>
+                                {{ old('payment_method') === 'Transfer Bank' ? 'Dipilih ✓' : 'Klik pilih' }}
+                            </span>
+                        </div>
                         @foreach($paymentChannels['banks'] as $bank)
                             <div style="background:#ffffff;border:1px solid #d5d5d5;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;">
                                 <p style="font-size:12px;color:#686868;">{{ $bank['bank'] }}</p>
@@ -159,13 +240,6 @@
                                 <p style="font-size:12px;color:#000000;">a.n. {{ $bank['account_holder'] }}</p>
                             </div>
                         @endforeach
-                    </div>
-
-                    <div id="payment-qris-panel" style="background-color:#f5f5f5;border:1px solid #d5d5d5;border-radius:16px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;">
-                        <p style="font-size:14px;font-weight:700;color:#0a2947;">Scan QR / QRIS</p>
-                        <img src="{{ asset($paymentChannels['qris']['image']) }}" alt="QRIS Studio Positif" width="148" height="148" style="border-radius:12px;">
-                        <p style="font-size:12px;font-weight:600;color:#000000;">{{ $paymentChannels['qris']['merchant'] }}</p>
-                        <p style="font-size:11px;color:#686868;">NMID: {{ $paymentChannels['qris']['nmid'] }}</p>
                     </div>
                 </div>
 
@@ -193,7 +267,7 @@
 
                 <p class="kv-line">
                     <span class="kv-line__key">Tanggal &nbsp;/&nbsp; </span>
-                    <span id="sum-date" class="kv-line__val">2 Nov 2026</span>
+                    <span id="sum-date" class="kv-line__val">{{ $selectedDate }}</span>
                 </p>
                 <p class="kv-line">
                     <span class="kv-line__key">Waktu &nbsp;/&nbsp; </span>
@@ -217,12 +291,12 @@
                 </p>
                 <p class="kv-line">
                     <span class="kv-line__key">Metode &nbsp;/&nbsp; </span>
-                    <span id="sum-payment-method" class="kv-line__val">Transfer Bank BCA (1234-5678-90)</span>
+                    <span id="sum-payment-method" class="kv-line__val">{{ old('payment_method', 'Cash') }}</span>
                 </p>
 
                 <div>
                     <p id="sum-total" class="big-price">Rp{{ number_format($selectedStudio['price'] * 2, 0, ',', '.') }}</p>
-                    <p class="field-hint">Total pembayaran · transfer rekening atau QRIS</p>
+                    <p id="sum-payment-hint" class="field-hint">Total pembayaran · Cash, QRIS, atau Transfer Bank</p>
                 </div>
 
                 <label class="checkbox-row">
